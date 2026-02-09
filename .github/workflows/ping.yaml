@@ -16,4 +16,4 @@ jobs:
       - name: Ping Render service
         run: |
           echo "Pinging Render app..."
-          curl -s -o /dev/null -w "%{http_code}" https://prosteam.onrender.com/ || true
+          curl -s -o /dev/null -w "%{http_code}" https://prosteam-1.onrender.com/ || true
