@@ -2,18 +2,42 @@ name: Keep Render App Alive
 
 on:
   schedule:
-    # Every 10 minutes
+    # Best-effort every 10 minutes (UTC)
     - cron: "*/10 * * * *"
-
-  # Optional: manual run button
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
 
     steps:
       - name: Ping Render service
         run: |
-          echo "Pinging Render app..."
-          curl -s -o /dev/null -w "%{http_code}" https://prosteam-1.onrender.com/ || true
+          echo "🔔 Pinging Render app..."
+
+          for i in 1 2 3; do
+            STATUS=$(curl \
+              --silent \
+              --show-error \
+              --location \
+              --max-time 15 \
+              --retry 2 \
+              --retry-delay 3 \
+              -H "User-Agent: GitHub-Actions-Healthcheck" \
+              -o /dev/null \
+              -w "%{http_code}" \
+              https://prosteam-1.onrender.com/)
+
+            echo "Attempt $i → HTTP $STATUS"
+
+            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 500 ]; then
+              echo "✅ Ping successful"
+              exit 0
+            fi
+
+            sleep 5
+          done
+
+          echo "❌ Ping failed after retries"
+          exit 1
