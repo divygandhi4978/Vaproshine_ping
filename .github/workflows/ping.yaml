@@ -1,43 +1,39 @@
-name: Keep Render App Alive
+name: Booking Reminder Cron
 
 on:
   schedule:
-    # Best-effort every 10 minutes (UTC)
-    - cron: "*/10 * * * *"
+    # Runs every 15 minutes (UTC)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 jobs:
-  ping:
+  run-cron:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
 
     steps:
-      - name: Ping Render service
+      - name: Trigger booking reminder API
         run: |
-          echo "🔔 Pinging Render app..."
+          echo "🚀 Triggering booking reminder cron..."
 
-          for i in 1 2 3; do
-            STATUS=$(curl \
-              --silent \
-              --show-error \
-              --location \
-              --max-time 15 \
-              --retry 2 \
-              --retry-delay 3 \
-              -H "User-Agent: GitHub-Actions-Healthcheck" \
-              -o /dev/null \
-              -w "%{http_code}" \
-              https://prosteam-1.onrender.com/)
+          STATUS=$(curl \
+            --silent \
+            --show-error \
+            --location \
+            --max-time 30 \
+            --retry 2 \
+            --retry-delay 5 \
+            -H "User-Agent: GitHub-Actions-Cron" \
+            -o /dev/null \
+            -w "%{http_code}" \
+            -X POST \
+            https://pro-steam.vercel.app/api/cron/sendmail)
 
-            echo "Attempt $i → HTTP $STATUS"
+          echo "HTTP Status → $STATUS"
 
-            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 500 ]; then
-              echo "✅ Ping successful"
-              exit 0
-            fi
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "❌ Cron failed"
+            exit 1
+          fi
 
-            sleep 5
-          done
-
-          echo "❌ Ping failed after retries"
-          exit 1
+          echo "✅ Cron executed successfully"
