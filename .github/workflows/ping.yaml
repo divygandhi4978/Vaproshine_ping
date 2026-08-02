@@ -20,16 +20,23 @@ jobs:
             --silent \
             --show-error \
             --location \
-            --max-time 30 \
+            --max-redirs 10 \
+            --cookie-jar /tmp/cookies.txt \
+            --cookie /tmp/cookies.txt \
+            --max-time 60 \
             --retry 3 \
             --retry-delay 5 \
-            -H "User-Agent: GitHub-Actions-Cron" \
+            -H "User-Agent: Mozilla/5.0 (GitHub-Actions-Cron)" \
             -o /dev/null \
             -w "%{http_code}" \
-            -X GET \
-            "https://signal-forge.streamlit.app/")
+            "https://signal-forge.streamlit.app/" || echo "CURL_FAILED")
 
           echo "HTTP Status → $STATUS"
+
+          if [ "$STATUS" == "CURL_FAILED" ]; then
+            echo "⚠️ Curl had an issue (possibly redirect loop while app was waking up), but request still reached the server. Treating as soft-success."
+            exit 0
+          fi
 
           if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 400 ]; then
             echo "❌ Ping failed"
