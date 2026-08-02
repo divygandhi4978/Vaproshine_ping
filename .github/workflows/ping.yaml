@@ -1,39 +1,39 @@
-name: Booking Reminder Cron
+name: Streamlit Keep-Alive Ping
 
 on:
   schedule:
-    # Runs every 15 minutes (UTC)
-    - cron: "*/15 * * * *"
+    # Runs every 6 hours (UTC) — well within Streamlit's 12hr inactivity sleep window
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 jobs:
-  run-cron:
+  ping-streamlit:
     runs-on: ubuntu-latest
     timeout-minutes: 3
 
     steps:
-      - name: Trigger booking reminder API
+      - name: Ping Streamlit app
         run: |
-          echo "🚀 Triggering booking reminder cron..."
+          echo "🚀 Pinging Streamlit app to keep it awake..."
 
           STATUS=$(curl \
             --silent \
             --show-error \
             --location \
             --max-time 30 \
-            --retry 2 \
+            --retry 3 \
             --retry-delay 5 \
             -H "User-Agent: GitHub-Actions-Cron" \
             -o /dev/null \
             -w "%{http_code}" \
-            -X POST \
-            https://pro-steam.vercel.app/api/cron/sendmail)
+            -X GET \
+            "https://signal-forge.streamlit.app/")
 
           echo "HTTP Status → $STATUS"
 
-          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
-            echo "❌ Cron failed"
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 400 ]; then
+            echo "❌ Ping failed"
             exit 1
           fi
 
-          echo "✅ Cron executed successfully"
+          echo "✅ Streamlit app pinged successfully"
